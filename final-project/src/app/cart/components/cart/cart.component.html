@@ -58,38 +58,38 @@
 
                 <div class="cart-item__quantity">
                   <span>Quantity</span>
-                  <div class="cart-item__stepper" [attr.aria-label]="'Quantity for ' + item.name">
+                  <div class="cart-item__quantity-controls">
+                    <div class="cart-item__stepper" [attr.aria-label]="'Quantity for ' + item.name">
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Decrease quantity for ' + item.name"
+                        [disabled]="actionInProgress() || item.quantity <= 1"
+                        (click)="decreaseQuantity(item)"
+                      >
+                        -
+                      </button>
+                      <output aria-live="polite">{{ item.quantity }}</output>
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Increase quantity for ' + item.name"
+                        [disabled]="actionInProgress() || item.quantity >= 99"
+                        (click)="increaseQuantity(item)"
+                      >
+                        +
+                      </button>
+                    </div>
                     <button
+                      class="cart-item__remove"
                       type="button"
-                      [attr.aria-label]="'Decrease quantity for ' + item.name"
-                      [disabled]="actionInProgress() || item.quantity <= 1"
-                      (click)="decreaseQuantity(item)"
+                      [attr.aria-label]="'Remove ' + item.name + ' from cart'"
+                      [disabled]="actionInProgress()"
+                      (click)="removeItem(item)"
                     >
-                      -
-                    </button>
-                    <output aria-live="polite">{{ item.quantity }}</output>
-                    <button
-                      type="button"
-                      [attr.aria-label]="'Increase quantity for ' + item.name"
-                      [disabled]="actionInProgress() || item.quantity >= 99"
-                      (click)="increaseQuantity(item)"
-                    >
-                      +
+                      <svg class="cart-item__remove-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6 6 18" />
+                      </svg>
                     </button>
                   </div>
-                </div>
-                <div class="cart-item__actions">
-                  <button
-                    class="cart-item__remove"
-                    type="button"
-                    [attr.aria-label]="'Remove ' + item.name + ' from cart'"
-                    [disabled]="actionInProgress()"
-                    (click)="removeItem(item)"
-                  >
-                    <svg class="cart-item__remove-icon" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M6 6l12 12M18 6 6 18" />
-                    </svg>
-                  </button>
                 </div>
               </div>
 
@@ -140,7 +140,7 @@
         </button>
         <p class="checkout-modal__eyebrow">Cart update</p>
         <h2 id="checkout-modal-title">Your cart is empty</h2>
-        <p>The cart was cleared successfully. No payment was processed.</p>
+        <p>Cart cleared successfully.</p>
         <button class="checkout-modal__continue" type="button" (click)="closeCheckoutModal()">
           Continue
         </button>

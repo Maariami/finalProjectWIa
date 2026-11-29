@@ -208,7 +208,8 @@ describe('CartComponent', () => {
     expect(cartService.clearCart).toHaveBeenCalledOnce();
     expect(cartService.getCart).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).toContain('Your cart is empty');
-    expect(fixture.nativeElement.textContent).toContain('No payment was processed.');
+    expect(fixture.nativeElement.textContent).toContain('Cart cleared successfully.');
+    expect(fixture.nativeElement.textContent).not.toContain('Payment was successful');
     expect(fixture.nativeElement.querySelectorAll('.cart-item')).toHaveLength(0);
   });
 
@@ -252,7 +253,7 @@ describe('CartComponent', () => {
     expect(cartService.clearCart).toHaveBeenCalledOnce();
     expect(fixture.nativeElement.querySelector('.checkout-modal')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Cart refresh failed.');
-    expect(fixture.nativeElement.textContent).not.toContain('No payment was processed.');
+    expect(fixture.nativeElement.textContent).not.toContain('Cart cleared successfully.');
   });
 
   it('shows a sign-in link when the cart request is unauthorized', () => {
