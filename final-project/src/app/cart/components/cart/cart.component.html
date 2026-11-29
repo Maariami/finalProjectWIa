@@ -86,7 +86,9 @@
                     [disabled]="actionInProgress()"
                     (click)="removeItem(item)"
                   >
-                    <span class="cart-item__remove-icon" aria-hidden="true"></span>
+                    <svg class="cart-item__remove-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6 6 18" />
+                    </svg>
                   </button>
                 </div>
               </div>
@@ -132,7 +134,9 @@
           aria-label="Close checkout message"
           (click)="closeCheckoutModal()"
         >
-          <span class="cart-item__remove-icon" aria-hidden="true"></span>
+          <svg class="cart-item__remove-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
         </button>
         <p class="checkout-modal__eyebrow">Cart update</p>
         <h2 id="checkout-modal-title">Your cart is empty</h2>
