@@ -11,6 +11,8 @@ import { UserDto } from '../../../auth/models/auth.model';
 import { ProductsService } from '../../services/products.service';
 import { ReviewsService } from '../../services/reviews.service';
 import { AuthenticationService } from '../../../auth/services/authentication.service';
+import { CartDto } from '../../../cart/models/cart.model';
+import { CartService } from '../../../cart/services/cart.service';
 import { ProductDetailsComponent } from './product-details.component';
 
 const productsService = {
@@ -23,6 +25,10 @@ const reviewsService = {
   getMyReview: vi.fn<ReviewsService['getMyReview']>(),
   updateReview: vi.fn<ReviewsService['updateReview']>(),
   deleteReview: vi.fn<ReviewsService['deleteReview']>(),
+};
+
+const cartService = {
+  addItem: vi.fn<CartService['addItem']>(),
 };
 
 const authenticationService = {
@@ -63,6 +69,7 @@ describe('ProductDetailsComponent', () => {
     reviewsService.getMyReview.mockReset();
     reviewsService.updateReview.mockReset();
     reviewsService.deleteReview.mockReset();
+    cartService.addItem.mockReset();
     authenticationService.getValidAccessToken.mockReset();
     authenticationService.getValidAccessToken.mockReturnValue(null);
     authenticationService.getValidRefreshToken.mockReset();
@@ -97,6 +104,7 @@ describe('ProductDetailsComponent', () => {
         { provide: ProductsService, useValue: productsService },
         { provide: ReviewsService, useValue: reviewsService },
         { provide: AuthenticationService, useValue: authenticationService },
+        { provide: CartService, useValue: cartService },
       ],
     });
   });
@@ -125,9 +133,7 @@ describe('ProductDetailsComponent', () => {
 
   it('shows not-found and request error states', async () => {
     productsService.getProductByIdOrSlug
-      .mockReturnValueOnce(
-        throwError(() => new HttpErrorResponse({ status: 404 })),
-      )
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })))
       .mockReturnValueOnce(
         throwError(
           () =>
@@ -144,7 +150,9 @@ describe('ProductDetailsComponent', () => {
 
     await harness.navigateByUrl('/products/unavailable', ProductDetailsComponent);
 
-    expect(harness.routeNativeElement?.textContent).toContain('Product details could not be loaded');
+    expect(harness.routeNativeElement?.textContent).toContain(
+      'Product details could not be loaded',
+    );
     expect(harness.routeNativeElement?.textContent).toContain('Service unavailable');
   });
 
@@ -273,5 +281,52 @@ describe('ProductDetailsComponent', () => {
 
     expect(harness.routeNativeElement?.textContent).toContain('Your review');
     expect(harness.routeNativeElement?.textContent).not.toContain('Sign in to write a review');
+  });
+
+  it('adds the selected quantity and displays the totals returned by the cart API', async () => {
+    const product = createProduct('Cart product');
+    product.id = 'cart-product-id';
+    productsService.getProductByIdOrSlug.mockReturnValue(of(product));
+    authenticationService.getValidAccessToken.mockReturnValue('active-access-token');
+    authenticationService.getValidRefreshToken.mockReturnValue('active-refresh-token');
+    reviewsService.getMyReview.mockReturnValue(
+      of({
+        id: 'my-review-id',
+        productId: product.id,
+        productName: product.name,
+        rating: 4,
+        comment: null,
+        author: { id: 'author-id', fullName: 'Test Customer', avatarUrl: null },
+        createdAt: '2026-01-02T00:00:00Z',
+        updatedAt: null,
+      }),
+    );
+    const cartResponse: CartDto = {
+      items: [],
+      totalQuantity: 3,
+      totalPrice: 30,
+    };
+    cartService.addItem.mockReturnValue(of(cartResponse));
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/products/cart-product', ProductDetailsComponent);
+
+    const root = harness.routeNativeElement;
+    const quantityInput = root?.querySelector<HTMLInputElement>('.product-cart input');
+    expect(quantityInput).not.toBeNull();
+    quantityInput!.value = '3';
+    quantityInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    harness.detectChanges();
+
+    root
+      ?.querySelector<HTMLFormElement>('.product-cart form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness.detectChanges();
+
+    expect(cartService.addItem).toHaveBeenCalledWith({
+      productId: product.id,
+      quantity: 3,
+    });
+    expect(root?.textContent).toContain('Cart quantity: 3');
   });
 });

@@ -4,6 +4,7 @@
     @if (authenticationService.currentUser(); as user) {
       <span>{{ user.fullName }}</span>
       <a routerLink="/account">My account</a>
+      <a routerLink="/cart">Cart</a>
       @if (user.role === 'Admin') {
         <a routerLink="/admin">Admin</a>
       }

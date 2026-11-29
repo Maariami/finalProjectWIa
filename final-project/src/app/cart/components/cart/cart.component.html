@@ -1,0 +1,146 @@
+<main class="cart-page">
+  <header class="cart-page__header">
+    <p class="cart-page__eyebrow">SHOPSPHERE / CART</p>
+    <h1>Your cart</h1>
+    <p>Review the items you have selected.</p>
+  </header>
+
+  @if (loading()) {
+    <p class="cart-page__message" role="status">Loading your cart...</p>
+  } @else if (loadError(); as message) {
+    <section class="cart-page__message cart-page__message--error" role="alert">
+      <h2>Your cart could not be loaded</h2>
+      <p>{{ message }}</p>
+      @if (loadUnauthorized()) {
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/cart' }">Sign in again</a>
+      }
+      <button type="button" (click)="loadCart()">Try again</button>
+    </section>
+  } @else if (cart(); as cart) {
+    @if (actionError(); as message) {
+      <p class="cart-page__feedback cart-page__feedback--error" role="alert">{{ message }}</p>
+      @if (actionUnauthorized()) {
+        <p class="cart-page__feedback">
+          <a routerLink="/login" [queryParams]="{ returnUrl: '/cart' }">Sign in again</a>
+        </p>
+      }
+    }
+    @if (actionSuccess(); as message) {
+      <p class="cart-page__feedback cart-page__feedback--success" role="status">{{ message }}</p>
+    }
+
+    @if (cart.items.length === 0) {
+      <section class="cart-page__empty">
+        <h2>Your cart is empty</h2>
+        <p>Browse the catalog and add a product to get started.</p>
+        <a routerLink="/products">Browse products</a>
+      </section>
+    } @else {
+      <div class="cart-page__layout">
+        <section class="cart-page__items" aria-label="Cart items">
+          @for (item of cart.items; track item.productId) {
+            <article class="cart-item">
+              @if (item.primaryImageUrl) {
+                <img class="cart-item__image" [src]="item.primaryImageUrl" [alt]="item.name" />
+              } @else {
+                <div class="cart-item__image cart-item__image--empty" aria-label="No product image">
+                  SS
+                </div>
+              }
+
+              <div class="cart-item__details">
+                <a class="cart-item__name" [routerLink]="['/products', item.slug]">{{
+                  item.name
+                }}</a>
+                <p>Unit price: {{ item.unitPrice | number: '1.2-2' }}</p>
+                <p>Availability: {{ item.isAvailable ? 'Available' : 'Unavailable' }}</p>
+                <p>Stock: {{ item.stock }}</p>
+
+                <div class="cart-item__quantity">
+                  <span>Quantity</span>
+                  <div class="cart-item__stepper" [attr.aria-label]="'Quantity for ' + item.name">
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Decrease quantity for ' + item.name"
+                      [disabled]="actionInProgress() || item.quantity <= 1"
+                      (click)="decreaseQuantity(item)"
+                    >
+                      -
+                    </button>
+                    <output aria-live="polite">{{ item.quantity }}</output>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Increase quantity for ' + item.name"
+                      [disabled]="actionInProgress() || item.quantity >= 99"
+                      (click)="increaseQuantity(item)"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                <div class="cart-item__actions">
+                  <button
+                    class="cart-item__remove"
+                    type="button"
+                    [attr.aria-label]="'Remove ' + item.name + ' from cart'"
+                    [disabled]="actionInProgress()"
+                    (click)="removeItem(item)"
+                  >
+                    <span class="cart-item__remove-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="cart-item__total">Line total: {{ item.lineTotal | number: '1.2-2' }}</p>
+            </article>
+          }
+        </section>
+
+        <aside class="cart-summary" aria-label="Cart summary">
+          <h2>Order summary</h2>
+          <p>
+            <span>Total quantity</span><strong>{{ cart.totalQuantity }}</strong>
+          </p>
+          <p>
+            <span>Total price</span><strong>{{ cart.totalPrice | number: '1.2-2' }}</strong>
+          </p>
+          <button
+            class="cart-summary__checkout"
+            type="button"
+            [disabled]="actionInProgress()"
+            (click)="proceedToCheckout()"
+          >
+            Proceed to checkout
+          </button>
+        </aside>
+      </div>
+    }
+  }
+
+  @if (checkoutModalOpen()) {
+    <div class="checkout-modal-backdrop" (click)="closeCheckoutModal()">
+      <section
+        class="checkout-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="checkout-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <button
+          class="checkout-modal__close"
+          type="button"
+          aria-label="Close checkout message"
+          (click)="closeCheckoutModal()"
+        >
+          <span class="cart-item__remove-icon" aria-hidden="true"></span>
+        </button>
+        <p class="checkout-modal__eyebrow">Cart update</p>
+        <h2 id="checkout-modal-title">Your cart is empty</h2>
+        <p>The cart was cleared successfully. No payment was processed.</p>
+        <button class="checkout-modal__continue" type="button" (click)="closeCheckoutModal()">
+          Continue
+        </button>
+      </section>
+    </div>
+  }
+</main>

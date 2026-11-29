@@ -10,6 +10,9 @@ import { ReviewsService } from '../../services/reviews.service';
 import { ProductDetails } from '../../models/product.model';
 import { ProductReviews, Review } from '../../models/review.model';
 import { AuthenticationService } from '../../../auth/services/authentication.service';
+import { CartDto } from '../../../cart/models/cart.model';
+import { CartService } from '../../../cart/services/cart.service';
+import { readCartApiError } from '../../../cart/utils/cart-api-error';
 
 @Component({
   selector: 'app-product-details',
@@ -22,6 +25,7 @@ export class ProductDetailsComponent implements OnInit {
   private readonly productsService = inject(ProductsService);
   private readonly reviewsService = inject(ReviewsService);
   private readonly authenticationService = inject(AuthenticationService);
+  private readonly cartService = inject(CartService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -45,6 +49,10 @@ export class ProductDetailsComponent implements OnInit {
   protected readonly deleteSubmitting = signal(false);
   protected readonly deleteError = signal<string | null>(null);
   protected readonly deleteSuccess = signal(false);
+  protected readonly cartAddResponse = signal<CartDto | null>(null);
+  protected readonly cartAddError = signal<string | null>(null);
+  protected readonly cartAddUnauthorized = signal(false);
+  protected readonly cartAddSubmitting = signal(false);
 
   protected readonly editReviewForm = this.formBuilder.nonNullable.group({
     rating: [0, [Validators.required, Validators.min(1), Validators.max(5)]],
@@ -80,6 +88,10 @@ export class ProductDetailsComponent implements OnInit {
     comment: ['', [Validators.maxLength(1000)]],
   });
 
+  protected readonly cartAddForm = this.formBuilder.nonNullable.group({
+    quantity: [1, [Validators.required, Validators.min(1), Validators.max(99)]],
+  });
+
   ngOnInit(): void {
     this.route.paramMap
       .pipe(
@@ -93,6 +105,10 @@ export class ProductDetailsComponent implements OnInit {
           this.productReviews.set(null);
           this.reviewsLoading.set(false);
           this.reviewsError.set(null);
+          this.cartAddResponse.set(null);
+          this.cartAddError.set(null);
+          this.cartAddUnauthorized.set(false);
+          this.cartAddForm.reset({ quantity: 1 });
           this.reviewSubmitError.set(null);
           this.reviewSubmitSuccess.set(false);
           this.reviewForm.reset({ rating: 0, comment: '' });
@@ -213,6 +229,50 @@ export class ProductDetailsComponent implements OnInit {
     );
   }
 
+  protected addToCart(): void {
+    const product = this.product();
+    if (!product || !this.isAuthenticated()) return;
+
+    const quantity = this.cartAddForm.controls.quantity.value;
+    if (this.cartAddForm.invalid || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      this.cartAddForm.markAllAsTouched();
+      this.cartAddError.set('Enter a whole-number quantity from 1 to 99.');
+      this.cartAddUnauthorized.set(false);
+      this.cartAddResponse.set(null);
+      return;
+    }
+
+    if (!product.inStock) {
+      this.cartAddError.set('This product is currently out of stock.');
+      this.cartAddUnauthorized.set(false);
+      this.cartAddResponse.set(null);
+      return;
+    }
+
+    this.cartAddError.set(null);
+    this.cartAddUnauthorized.set(false);
+    this.cartAddResponse.set(null);
+    this.cartAddSubmitting.set(true);
+    this.cartService
+      .addItem({
+        productId: product.id,
+        quantity,
+      })
+      .pipe(
+        finalize(() => this.cartAddSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (cart) => this.cartAddResponse.set(cart),
+        error: (error: unknown) => {
+          this.cartAddUnauthorized.set(error instanceof HttpErrorResponse && error.status === 401);
+          this.cartAddError.set(
+            readCartApiError(error, 'Could not add this product to your cart.'),
+          );
+        },
+      });
+  }
+
   protected submitReview(): void {
     const product = this.product();
     if (!product || !this.isAuthenticated()) {
@@ -222,7 +282,9 @@ export class ProductDetailsComponent implements OnInit {
 
     if (this.reviewForm.invalid) {
       this.reviewForm.markAllAsTouched();
-      this.reviewSubmitError.set('Choose a rating from 1 to 5 and keep the comment within 1000 characters.');
+      this.reviewSubmitError.set(
+        'Choose a rating from 1 to 5 and keep the comment within 1000 characters.',
+      );
       return;
     }
 
@@ -287,7 +349,9 @@ export class ProductDetailsComponent implements OnInit {
 
     if (this.editReviewForm.invalid) {
       this.editReviewForm.markAllAsTouched();
-      this.editError.set('Choose a rating from 1 to 5 and keep the comment within 1000 characters.');
+      this.editError.set(
+        'Choose a rating from 1 to 5 and keep the comment within 1000 characters.',
+      );
       return;
     }
 

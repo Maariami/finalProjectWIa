@@ -13,6 +13,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'cart',
+    loadComponent: () =>
+      import('./cart/components/cart/cart.component').then((component) => component.CartComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'admin',
     component: AdminComponent,
     canActivate: [adminGuard],
