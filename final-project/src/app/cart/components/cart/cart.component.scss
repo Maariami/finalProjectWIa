@@ -161,14 +161,15 @@
   height: 36px;
   min-height: 36px;
   padding: 0;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: transparent;
+  background: var(--color-surface);
   color: #000;
   place-items: center;
 }
 
 .cart-item__quantity-controls .cart-item__remove:hover {
-  background: #f1f1f1;
+  background: var(--color-page);
 }
 
 .cart-item__remove-icon {
